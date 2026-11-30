@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeacherDB</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --warn-soft: #fef3c7;
+    --ok: #16a34a;
+    --ok-soft: #dcfce7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 20px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .layout { display: flex; min-height: calc(100vh - 61px); }
+  nav {
+    width: 190px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  nav button {
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  nav button:hover { background: var(--bg); }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  main { flex: 1; padding: 20px; min-width: 0; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .panel-head h2 { margin: 0; font-size: 17px; }
+  .panel-head .hint { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.actions { text-align: right; white-space: nowrap; }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { opacity: 0.9; color: #fff; }
+  .btn.danger-text { color: var(--danger); }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    margin: 2px 4px 2px 0;
+  }
+  .badge.gray { background: var(--bg); color: var(--muted); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: #92400e; }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    min-width: 130px;
+  }
+  .stat .num { font-size: 26px; font-weight: 700; }
+  .stat .lbl { color: var(--muted); font-size: 13px; }
+  .warning-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .warning-item:last-child { border-bottom: none; }
+  .search-input {
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 14px;
+    min-width: 220px;
+  }
+  select, input[type="text"], input[type="email"], input[type="date"], input[type="url"], textarea {
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    width: 100%;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .backdrop.hidden { display: none; }
+  .modal {
+    background: var(--panel);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    padding: 20px;
+  }
+  .modal h2 { margin: 0 0 14px; font-size: 17px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .field .help { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .field-row { display: flex; gap: 12px; }
+  .field-row .field { flex: 1; }
+  .checkbox-list {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .checkbox-list label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    padding: 4px 0;
+    margin: 0;
+  }
+  .checkbox-list input { width: auto; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .form-error { color: var(--danger); font-size: 13px; margin-bottom: 8px; display: none; }
+  @media (max-width: 720px) {
+    .layout { flex-direction: column; }
+    nav { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    .field-row { flex-direction: column; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>📚 TeacherDB</h1>
+    <div class="sub">Teachers, subjects, class assignments &amp; restrictions — stored locally in this browser</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="exportBtn">⬇ Export JSON</button>
+    <button class="btn" id="importBtn">⬆ Import JSON</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav">
+    <button data-tab="dashboard">📊 Dashboard</button>
+    <button data-tab="teachers">👩‍🏫 Teachers</button>
+    <button data-tab="subjects">📘 Subjects</button>
+    <button data-tab="classes">🏫 Classes</button>
+    <button data-tab="assignments">🗓 Assignments</button>
+    <button data-tab="cases">⚖️ Cases &amp; Restrictions</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<div id="modalBackdrop" class="backdrop hidden">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <div class="form-error" id="modalError"></div>
+    <form id="modalForm"></form>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="modalCancel">Cancel</button>
+      <button type="submit" form="modalForm" class="btn primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const STORE_KEY = "teacherdb.v1";
+
+function defaultStore() {
+  return { teachers: [], subjects: [], classes: [], assignments: [], cases: [] };
+}
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      return Object.assign(defaultStore(), data);
+    }
+  } catch (e) {
+    console.error("Failed to load stored data", e);
+  }
+  return defaultStore();
+}
+
+let store = loadStore();
+let currentTab = "dashboard";
+
+function saveStore() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(store));
+}
+
+function uid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function byId(list, id) { return list.find(x => x.id === id) || null; }
+
+function teacherName(id) { const t = byId(store.teachers, id); return t ? t.name : "(deleted teacher)"; }
+function subjectName(id) { const s = byId(store.subjects, id); return s ? s.name : "(deleted subject)"; }
+function className(id) { const c = byId(store.classes, id); return c ? c.name : "(deleted class)"; }
+
+function openCasesFor(teacherId) {
+  return store.cases.filter(c => c.teacherId === teacherId && c.status === "open");
+}
+
+function hasRestriction(teacherId) {
+  return openCasesFor(teacherId).some(c => c.severity === "high" || c.severity === "medium");
+}
+
+function qualifiedSubjectIds(teacherId) {
+  const t = byId(store.teachers, teacherId);
+  return t ? (t.subjectIds || []) : [];
+}
+
+function unqualifiedAssignments() {
+  return store.assignments.filter(a => {
+    if (!a.subjectId) return false;
+    return !qualifiedSubjectIds(a.teacherId).includes(a.subjectId);
+  });
+}
+
+function fmtDate(d) {
+  if (!d) return "—";
+  const parts = String(d).split("-");
+  if (parts.length === 3) return parts[2] + "/" + parts[1] + "/" + parts[0];
+  return d;
+}
+
+const CASE_TYPES = ["Medical / health", "Legal / disciplinary", "Contractual", "Leave of absence", "Workload restriction", "Other"];
+const CASE_SEVERITIES = [
+  { value: "info", label: "Note only" },
+  { value: "medium", label: "Restriction" },
+  { value: "high", label: "Serious restriction" }
+];
+
+/* ---------- Tabs ---------- */
+
+document.getElementById("nav").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-tab]");
+  if (!btn) return;
+  currentTab = btn.dataset.tab;
+  render();
+});
+
+function render() {
+  document.querySelectorAll("#nav button").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === currentTab);
+  });
+  const main = document.getElementById("main");
+  if (currentTab === "dashboard") renderDashboard(main);
+  else if (currentTab === "teachers") renderTeachers(main);
+  else if (currentTab === "subjects") renderSubjects(main);
+  else if (currentTab === "classes") renderClasses(main);
+  else if (currentTab === "assignments") renderAssignments(main);
+  else if (currentTab === "cases") renderCases(main);
+}
+
+/* ---------- Dashboard ---------- */
+
+function renderDashboard(main) {
+  const isEmpty = !store.teachers.length && !store.subjects.length && !store.classes.length &&
+    !store.assignments.length && !store.cases.length;
+
+  let html = '<div class="stats">' +
+    statCard(store.teachers.length, "Teachers") +
+    statCard(store.subjects.length, "Subjects") +
+    statCard(store.classes.length, "Classes") +
+    statCard(store.assignments.length, "Assignments") +
+    statCard(store.cases.filter(c => c.status === "open").length, "Open cases") +
+    "</div>";
+
+  html += '<div class="panel"><div class="panel-head"><h2>⚠️ Attention needed</h2></div>';
+  html += warningsHtml();
+  html += "</div>";
+
+  html += '<div class="panel"><div class="panel-head"><h2>Open cases &amp; restrictions</h2>' +
+    '<button class="btn small" data-goto="cases">View all</button></div>';
+  const openCases = store.cases.filter(c => c.status === "open")
+    .sort((a, b) => (b.severity === "high") - (a.severity === "high"));
+  if (!openCases.length) {
+    html += '<div class="empty">No open cases. 🎉</div>';
+  } else {
+    html += "<table><thead><tr><th>Teacher</th><th>Case</th><th>Type</th><th>Impact</th><th>Since</th></tr></thead><tbody>";
+    for (const c of openCases) {
+      html += "<tr><td>" + esc(teacherName(c.teacherId)) + "</td><td>" + esc(c.title) + "</td><td>" +
+        esc(c.type) + "</td><td>" + severityBadge(c.severity) + "</td><td>" + fmtDate(c.startDate) + "</td></tr>";
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+
+  if (isEmpty) {
+    html += '<div class="panel"><div class="panel-head"><h2>Get started</h2></div>' +
+      '<p class="muted">The database is empty. Add your own teachers, subjects and classes from the tabs on the left, ' +
+      'or load a small sample data set to explore how everything works.</p>' +
+      '<button class="btn primary" id="loadSampleBtn">Load sample data</button></div>';
+  }
+
+  main.innerHTML = html;
+
+  const sampleBtn = document.getElementById("loadSampleBtn");
+  if (sampleBtn) sampleBtn.addEventListener("click", loadSampleData);
+
+  main.querySelectorAll("[data-goto]").forEach(b => {
+    b.addEventListener("click", () => { currentTab = b.dataset.goto; render(); });
+  });
+}
+
+function statCard(num, label) {
+  return '<div class="stat"><div class="num">' + num + '</div><div class="lbl">' + esc(label) + '</div></div>';
+}
+
+function severityBadge(sev) {
+  if (sev === "high") return '<span class="badge danger">Serious</span>';
+  if (sev === "medium") return '<span class="badge warn">Restriction</span>';
+  return '<span class="badge gray">Note</span>';
+}
+
+function warningsHtml() {
+  const items = [];
+  for (const a of unqualifiedAssignments()) {
+    items.push('<div class="warning-item">⚠️ <strong>' + esc(teacherName(a.teacherId)) + '</strong> is assigned to teach ' +
+      esc(className(a.classId)) + " — " + esc(subjectName(a.subjectId)) +
+      " but is not qualified for that subject.</div>");
+  }
+  for (const t of store.teachers) {
+    const serious = openCasesFor(t.id).filter(c => c.severity === "high");
+    if (serious.length) {
+      items.push('<div class="warning-item">🚫 <strong>' + esc(t.name) + '</strong> has an active serious restriction: "' +
+        esc(serious[0].title) + '". Check before scheduling.</div>');
+    }
+  }
+  if (!items.length) return '<div class="empty">Nothing to flag — all assignments match teacher qualifications.</div>';
+  return items.join("");
+}
+
+/* ---------- Teachers ---------- */
+
+function renderTeachers(main) {
+  let html = '<div class="panel"><div class="panel-head">' +
+    '<h2>Teachers</h2><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<input class="search-input" id="teacherSearch" placeholder="Search teachers…" value="' +
+    esc(renderTeachers._q || "") + '">' +
+    '<button class="btn primary" id="addTeacherBtn">+ Add teacher</button></div></div>';
+
+  const q = (renderTeachers._q || "").toLowerCase();
+  const list = store.teachers.filter(t =>
+    !q || t.name.toLowerCase().includes(q) || (t.email || "").toLowerCase().includes(q));
+
+  if (!store.teachers.length) {
+    html += '<div class="empty">No teachers yet. Click “+ Add teacher”.</div>';
+  } else if (!list.length) {
+    html += '<div class="empty">No teachers match your search.</div>';
+  } else {
+    html += "<table><thead><tr><th>Name</th><th>Contact</th><th>Qualified subjects</th><th>Classes</th><th>Status</th><th>Restrictions</th><th></th></tr></thead><tbody>";
+    for (const t of list) {
+      const classCount = store.assignments.filter(a => a.teacherId === t.id).length;
+      const open = openCasesFor(t.id);
+      let restr = '<span class="badge ok">Clear</span>';
+      if (open.some(c => c.severity === "high")) restr = '<span class="badge danger">Serious case</span>';
+      else if (open.length) restr = '<span class="badge warn">Open case</span>';
+      const subjBadges = (t.subjectIds || []).map(id => '<span class="badge">' + esc(subjectName(id)) + '</span>').join("") ||
+        '<span class="muted">none</span>';
+      html += "<tr><td><strong>" + esc(t.name) + "</strong>" +
+        (t.notes ? '<div class="muted" style="font-size:12px">' + esc(t.notes) + "</div>" : "") +
+        "</td><td>" + esc(t.email || "—") + "<div class='muted' style='font-size:12px'>" + esc(t.phone || "") + "</div></td>" +
+        "<td>" + subjBadges + "</td>" +
+        "<td>" + classCount + "</td>" +
+        "<td>" + (t.status === "inactive" ? '<span class="badge gray">Inactive</span>' : '<span class="badge ok">Active</span>') + "</td>" +
+        "<td>" + restr + (open.length ? '<div class="muted" style="font-size:12px">' + esc(open.map(c => c.title).join("; ")) + "</div>" : "") + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-teacher="' + t.id + '">Edit</button> ' +
+        '<button class="btn small danger-text" data-del-teacher="' + t.id + '">Delete</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  const search = document.getElementById("teacherSearch");
+  search.addEventListener("input", () => {
+    renderTeachers._q = search.value;
+    const pos = search.selectionStart;
+    render();
+    const again = document.getElementById("teacherSearch");
+    if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+  });
+  document.getElementById("addTeacherBtn").addEventListener("click", () => teacherModal(null));
+  main.querySelectorAll("[data-edit-teacher]").forEach(b =>
+    b.addEventListener("click", () => teacherModal(b.dataset.editTeacher)));
+  main.querySelectorAll("[data-del-teacher]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("teacher", b.dataset.delTeacher)));
+}
+
+function teacherModal(id) {
+  const t = id ? byId(store.teachers, id) : null;
+  const subjChecks = store.subjects.map(s => {
+    const checked = t && (t.subjectIds || []).includes(s.id) ? " checked" : "";
+    return '<label><input type="checkbox" name="subject" value="' + s.id + '"' + checked + "> " + esc(s.name) + "</label>";
+  }).join("") || '<span class="muted">No subjects defined yet — add some in the Subjects tab first.</span>';
+
+  const body =
+    '<div class="field"><label>Full name *</label><input type="text" name="name" required value="' + esc(t ? t.name : "") + '"></div>' +
+    '<div class="field-row">' +
+    '<div class="field"><label>Email</label><input type="email" name="email" value="' + esc(t ? t.email : "") + '"></div>' +
+    '<div class="field"><label>Phone</label><input type="text" name="phone" value="' + esc(t ? t.phone : "") + '"></div>' +
+    "</div>" +
+    '<div class="field"><label>Status</label><select name="status">' +
+    '<option value="active"' + (!t || t.status === "active" ? " selected" : "") + ">Active</option>" +
+    '<option value="inactive"' + (t && t.status === "inactive" ? " selected" : "") + ">Inactive</option>" +
+    "</select></div>" +
+    '<div class="field"><label>Qualified to teach</label><div class="checkbox-list">' + subjChecks + "</div>" +
+    '<div class="help">Tick every subject this teacher is qualified to teach.</div></div>' +
+    '<div class="field"><label>Notes</label><textarea name="notes" rows="3">' + esc(t ? t.notes : "") + "</textarea></div>";
+
+  openModal(t ? "Edit teacher" : "Add teacher", body, (fd) => {
+    const name = (fd.get("name") || "").trim();
+    if (!name) return "Name is required.";
+    const subjectIds = fd.getAll("subject");
+    if (t) {
+      t.name = name; t.email = fd.get("email").trim(); t.phone = fd.get("phone").trim();
+      t.status = fd.get("status"); t.subjectIds = subjectIds; t.notes = fd.get("notes").trim();
+    } else {
+      store.teachers.push({
+        id: uid(), name, email: fd.get("email").trim(), phone: fd.get("phone").trim(),
+        status: fd.get("status"), subjectIds, notes: fd.get("notes").trim()
+      });
+    }
+    return null;
+  });
+}
+
+/* ---------- Subjects ---------- */
+
+function renderSubjects(main) {
+  let html = '<div class="panel"><div class="panel-head"><h2>Subjects</h2>' +
+    '<button class="btn primary" id="addSubjectBtn">+ Add subject</button></div>';
+
+  if (!store.subjects.length) {
+    html += '<div class="empty">No subjects yet. Click “+ Add subject”.</div>';
+  } else {
+    html += "<table><thead><tr><th>Subject</th><th>Qualified teachers</th><th>Assigned classes</th><th></th></tr></thead><tbody>";
+    for (const s of store.subjects) {
+      const quals = store.teachers.filter(t => (t.subjectIds || []).includes(s.id)).map(t => t.name);
+      const asg = store.assignments.filter(a => a.subjectId === s.id).length;
+      html += "<tr><td><strong>" + esc(s.name) + "</strong></td><td>" +
+        (quals.length ? quals.map(n => '<span class="badge gray">' + esc(n) + "</span>").join("") : '<span class="muted">nobody qualified</span>') +
+        "</td><td>" + asg + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-subject="' + s.id + '">Edit</button> ' +
+        '<button class="btn small danger-text" data-del-subject="' + s.id + '">Delete</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  document.getElementById("addSubjectBtn").addEventListener("click", () => subjectModal(null));
+  main.querySelectorAll("[data-edit-subject]").forEach(b =>
+    b.addEventListener("click", () => subjectModal(b.dataset.editSubject)));
+  main.querySelectorAll("[data-del-subject]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("subject", b.dataset.delSubject)));
+}
+
+function subjectModal(id) {
+  const s = id ? byId(store.subjects, id) : null;
+  const body = '<div class="field"><label>Subject name *</label><input type="text" name="name" required value="' +
+    esc(s ? s.name : "") + '" placeholder="e.g. Mathematics"></div>';
+  openModal(s ? "Edit subject" : "Add subject", body, (fd) => {
+    const name = (fd.get("name") || "").trim();
+    if (!name) return "Subject name is required.";
+    if (s) s.name = name;
+    else store.subjects.push({ id: uid(), name });
+    return null;
+  });
+}
+
+/* ---------- Classes ---------- */
+
+function renderClasses(main) {
+  let html = '<div class="panel"><div class="panel-head"><h2>Classes</h2>' +
+    '<button class="btn primary" id="addClassBtn">+ Add class</button></div>';
+
+  if (!store.classes.length) {
+    html += '<div class="empty">No classes yet. Click “+ Add class”.</div>';
+  } else {
+    html += "<table><thead><tr><th>Class</th><th>Assigned teachers</th><th></th></tr></thead><tbody>";
+    for (const c of store.classes) {
+      const asg = store.assignments.filter(a => a.classId === c.id);
+      const rows = asg.length
+        ? asg.map(a => esc(teacherName(a.teacherId)) + (a.subjectId ? " <span class='muted'>(" + esc(subjectName(a.subjectId)) + ")</span>" : "")).join("<br>")
+        : '<span class="muted">nobody assigned</span>';
+      html += "<tr><td><strong>" + esc(c.name) + "</strong></td><td>" + rows + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-class="' + c.id + '">Edit</button> ' +
+        '<button class="btn small danger-text" data-del-class="' + c.id + '">Delete</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  document.getElementById("addClassBtn").addEventListener("click", () => classModal(null));
+  main.querySelectorAll("[data-edit-class]").forEach(b =>
+    b.addEventListener("click", () => classModal(b.dataset.editClass)));
+  main.querySelectorAll("[data-del-class]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("class", b.dataset.delClass)));
+}
+
+function classModal(id) {
+  const c = id ? byId(store.classes, id) : null;
+  const body = '<div class="field"><label>Class name *</label><input type="text" name="name" required value="' +
+    esc(c ? c.name : "") + '" placeholder="e.g. 7A"></div>' +
+    '<div class="field"><label>Year / grade (optional)</label><input type="text" name="year" value="' +
+    esc(c ? (c.year || "") : "") + '" placeholder="e.g. Year 7"></div>';
+  openModal(c ? "Edit class" : "Add class", body, (fd) => {
+    const name = (fd.get("name") || "").trim();
+    if (!name) return "Class name is required.";
+    if (c) { c.name = name; c.year = fd.get("year").trim(); }
+    else store.classes.push({ id: uid(), name, year: fd.get("year").trim() });
+    return null;
+  });
+}
+
+/* ---------- Assignments ---------- */
+
+function renderAssignments(main) {
+  let html = '<div class="panel"><div class="panel-head">' +
+    '<h2>Class assignments <span class="hint">who teaches which class and subject</span></h2>' +
+    '<button class="btn primary" id="addAsgBtn">+ Add assignment</button></div>';
+
+  if (!store.assignments.length) {
+    html += '<div class="empty">No assignments yet. Click “+ Add assignment”.</div>';
+  } else {
+    html += "<table><thead><tr><th>Teacher</th><th>Class</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody>";
+    for (const a of store.assignments) {
+      const t = byId(store.teachers, a.teacherId);
+      let status = '<span class="badge ok">OK</span>';
+      if (!t || t.status === "inactive") status = '<span class="badge gray">Teacher inactive</span>';
+      else if (hasRestriction(a.teacherId)) status = '<span class="badge danger">Restricted</span>';
+      else if (a.subjectId && !qualifiedSubjectIds(a.teacherId).includes(a.subjectId)) status = '<span class="badge warn">Not qualified</span>';
+      html += "<tr><td>" + esc(teacherName(a.teacherId)) + "</td><td>" + esc(className(a.classId)) + "</td><td>" +
+        esc(a.subjectId ? subjectName(a.subjectId) : "— (general)") + "</td><td>" + status + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-asg="' + a.id + '">Edit</button> ' +
+        '<button class="btn small danger-text" data-del-asg="' + a.id + '">Delete</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  document.getElementById("addAsgBtn").addEventListener("click", () => assignmentModal(null));
+  main.querySelectorAll("[data-edit-asg]").forEach(b =>
+    b.addEventListener("click", () => assignmentModal(b.dataset.editAsg)));
+  main.querySelectorAll("[data-del-asg]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("assignment", b.dataset.delAsg)));
+}
+
+function assignmentModal(id) {
+  const a = id ? byId(store.assignments, id) : null;
+
+  if (!store.teachers.length || !store.classes.length) {
+    alert("Add at least one teacher and one class first.");
+    return;
+  }
+
+  const opt = (list, sel) => list.map(x =>
+    '<option value="' + x.id + '"' + (sel === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("");
+
+  const body =
+    '<div class="field"><label>Teacher *</label><select name="teacherId" required>' +
+    '<option value="">— choose —</option>' + opt(store.teachers, a ? a.teacherId : "") + "</select></div>" +
+    '<div class="field"><label>Class *</label><select name="classId" required>' +
+    '<option value="">— choose —</option>' + opt(store.classes, a ? a.classId : "") + "</select></div>" +
+    '<div class="field"><label>Subject</label><select name="subjectId">' +
+    '<option value="">— general / not subject specific —</option>' + opt(store.subjects, a ? a.subjectId : "") +
+    "</select><div class=\"help\">Leave empty if the assignment isn't tied to one subject.</div></div>";
+
+  openModal(a ? "Edit assignment" : "Add assignment", body, (fd) => {
+    const teacherId = fd.get("teacherId");
+    const classId = fd.get("classId");
+    if (!teacherId) return "Choose a teacher.";
+    if (!classId) return "Choose a class.";
+    const subjectId = fd.get("subjectId") || null;
+    const dup = store.assignments.find(x =>
+      x.id !== (a ? a.id : null) && x.teacherId === teacherId && x.classId === classId && (x.subjectId || null) === subjectId);
+    if (dup) return "That exact assignment already exists.";
+    if (a) { a.teacherId = teacherId; a.classId = classId; a.subjectId = subjectId; }
+    else store.assignments.push({ id: uid(), teacherId, classId, subjectId });
+    return null;
+  });
+}
+
+/* ---------- Cases & restrictions ---------- */
+
+function renderCases(main) {
+  let html = '<div class="panel"><div class="panel-head">' +
+    '<h2>Cases &amp; restrictions</h2><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<select id="caseFilter" style="width:auto">' +
+    '<option value="all">All</option><option value="open">Open only</option><option value="resolved">Resolved only</option>' +
+    "</select>" +
+    '<button class="btn primary" id="addCaseBtn">+ Add case</button></div></div>';
+
+  const filter = renderCases._filter || "all";
+  let list = store.cases;
+  if (filter === "open") list = list.filter(c => c.status === "open");
+  if (filter === "resolved") list = list.filter(c => c.status === "resolved");
+
+  if (!store.cases.length) {
+    html += '<div class="empty">No cases recorded. Use “+ Add case” to log a restriction, absence or note about a teacher.</div>';
+  } else if (!list.length) {
+    html += '<div class="empty">No cases match this filter.</div>';
+  } else {
+    html += "<table><thead><tr><th>Teacher</th><th>Case</th><th>Type</th><th>Impact</th><th>From</th><th>Until</th><th>Status</th><th></th></tr></thead><tbody>";
+    for (const c of list) {
+      html += "<tr><td><strong>" + esc(teacherName(c.teacherId)) + "</strong></td>" +
+        "<td>" + esc(c.title) + (c.description ? '<div class="muted" style="font-size:12px;max-width:280px">' + esc(c.description) + "</div>" : "") + "</td>" +
+        "<td>" + esc(c.type) + "</td><td>" + severityBadge(c.severity) + "</td>" +
+        "<td>" + fmtDate(c.startDate) + "</td><td>" + fmtDate(c.endDate) + "</td>" +
+        "<td>" + (c.status === "open" ? '<span class="badge warn">Open</span>' : '<span class="badge ok">Resolved</span>') + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-case="' + c.id + '">Edit</button> ' +
+        (c.status === "open" ? '<button class="btn small" data-resolve-case="' + c.id + '">Resolve</button> ' : "") +
+        '<button class="btn small danger-text" data-del-case="' + c.id + '">Delete</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  const filterSel = document.getElementById("caseFilter");
+  filterSel.value = filter;
+  filterSel.addEventListener("change", () => { renderCases._filter = filterSel.value; render(); });
+  document.getElementById("addCaseBtn").addEventListener("click", () => caseModal(null));
+  main.querySelectorAll("[data-edit-case]").forEach(b =>
+    b.addEventListener("click", () => caseModal(b.dataset.editCase)));
+  main.querySelectorAll("[data-resolve-case]").forEach(b =>
+    b.addEventListener("click", () => {
+      const c = byId(store.cases, b.dataset.resolveCase);
+      if (c) { c.status = "resolved"; c.endDate = c.endDate || new Date().toISOString().slice(0, 10); saveStore(); }
+    }));
+  main.querySelectorAll("[data-del-case]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("case", b.dataset.delCase)));
+}
+
+function caseModal(id) {
+  const c = id ? byId(store.cases, id) : null;
+
+  if (!store.teachers.length) {
+    alert("Add at least one teacher first.");
+    return;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const typeOpts = CASE_TYPES.map(t =>
+    '<option value="' + esc(t) + '"' + (c && c.type === t ? " selected" : "") + ">" + esc(t) + "</option>").join("");
+  const sevOpts = CASE_SEVERITIES.map(s =>
+    '<option value="' + s.value + '"' + (c && c.severity === s.value ? " selected" : "") + ">" + esc(s.label) + "</option>").join("");
+
+  const body =
+    '<div class="field"><label>Teacher *</label><select name="teacherId" required>' +
+    '<option value="">— choose —</option>' +
+    store.teachers.map(t => '<option value="' + t.id + '"' + (c && c.teacherId === t.id ? " selected" : "") + ">" + esc(t.name) + "</option>").join("") +
+    "</select></div>" +
+    '<div class="field"><label>Title *</label><input type="text" name="title" required value="' +
+    esc(c ? c.title : "") + '" placeholder="e.g. Reduced timetable until March"></div>' +
+    '<div class="field-row">' +
+    '<div class="field"><label>Type</label><select name="type">' + typeOpts + "</select></div>" +
+    '<div class="field"><label>Impact</label><select name="severity">' + sevOpts + "</select></div>" +
+    "</div>" +
+    '<div class="field-row">' +
+    '<div class="field"><label>Start date *</label><input type="date" name="startDate" required value="' + esc(c ? c.startDate : today) + '"></div>' +
+    '<div class="field"><label>End date (optional)</label><input type="date" name="endDate" value="' + esc(c ? (c.endDate || "") : "") + '"></div>' +
+    "</div>" +
+    '<div class="field"><label>Status</label><select name="status">' +
+    '<option value="open"' + (!c || c.status === "open" ? " selected" : "") + ">Open</option>" +
+    '<option value="resolved"' + (c && c.status === "resolved" ? " selected" : "") + ">Resolved</option>" +
+    "</select></div>" +
+    '<div class="field"><label>Details</label><textarea name="description" rows="3">' +
+    esc(c ? c.description : "") + "</textarea>" +
+    '<div class="help">Explain the restriction or case, e.g. “may not teach afternoon lessons”, “no practical/lab work”.</div></div>';
+
+  openModal(c ? "Edit case" : "Add case", body, (fd) => {
+    const teacherId = fd.get("teacherId");
+    const title = (fd.get("title") || "").trim();
+    const startDate = fd.get("startDate");
+    if (!teacherId) return "Choose a teacher.";
+    if (!title) return "Title is required.";
+    if (!startDate) return "Start date is required.";
+    const rec = {
+      teacherId, title,
+      type: fd.get("type"), severity: fd.get("severity"),
+      startDate, endDate: fd.get("endDate") || null,
+      status: fd.get("status"), description: fd.get("description").trim()
+    };
+    if (c) Object.assign(c, rec);
+    else store.cases.push(Object.assign({ id: uid() }, rec));
+    return null;
+  });
+}
+
+/* ---------- Delete ---------- */
+
+function deleteItem(kind, id) {
+  if (kind === "teacher") {
+    const t = byId(store.teachers, id);
+    if (!t) return;
+    const nAsg = store.assignments.filter(a => a.teacherId === id).length;
+    const nCases = store.cases.filter(c => c.teacherId === id).length;
+    if (!confirm("Delete teacher “" + t.name + "”?\n\nThis also removes " + nAsg + " assignment(s) and " + nCases + " case(s) linked to them.")) return;
+    store.teachers = store.teachers.filter(x => x.id !== id);
+    store.assignments = store.assignments.filter(a => a.teacherId !== id);
+    store.cases = store.cases.filter(c => c.teacherId !== id);
+    store.teachers.forEach(t2 => { t2.subjectIds = t2.subjectIds || []; });
+  } else if (kind === "subject") {
+    const s = byId(store.subjects, id);
+    if (!s) return;
+    const nAsg = store.assignments.filter(a => a.subjectId === id).length;
+    if (!confirm("Delete subject “" + s.name + "”?\n\nIt will be removed from every teacher's qualifications and " + nAsg + " assignment(s) using it will be deleted.")) return;
+    store.subjects = store.subjects.filter(x => x.id !== id);
+    store.assignments = store.assignments.filter(a => a.subjectId !== id);
+    store.teachers.forEach(t => { t.subjectIds = (t.subjectIds || []).filter(sid => sid !== id); });
+  } else if (kind === "class") {
+    const c = byId(store.classes, id);
+    if (!c) return;
+    const nAsg = store.assignments.filter(a => a.classId === id).length;
+    if (!confirm("Delete class “" + c.name + "”?\n\n" + nAsg + " assignment(s) for this class will be removed.")) return;
+    store.classes = store.classes.filter(x => x.id !== id);
+    store.assignments = store.assignments.filter(a => a.classId !== id);
+  } else if (kind === "assignment") {
+    if (!confirm("Delete this assignment?")) return;
+    store.assignments = store.assignments.filter(x => x.id !== id);
+  } else if (kind === "case") {
+    if (!confirm("Delete this case?")) return;
+    store.cases = store.cases.filter(x => x.id !== id);
+  }
+  saveStore();
+}
+
+/* ---------- Sample data ---------- */
+
+function loadSampleData() {
+  if (!confirm("Load sample data? This adds example teachers, subjects, classes, assignments and cases to the (currently empty) database.")) return;
+  const s1 = uid(), s2 = uid(), s3 = uid(), s4 = uid(), s5 = uid();
+  const t1 = uid(), t2 = uid(), t3 = uid(), t4 = uid();
+  const c1 = uid(), c2 = uid(), c3 = uid();
+  store.subjects.push(
+    { id: s1, name: "Mathematics" }, { id: s2, name: "Physics" },
+    { id: s3, name: "English" }, { id: s4, name: "History" }, { id: s5, name: "Chemistry" });
+  store.teachers.push(
+    { id: t1, name: "Alex Morgan", email: "a.morgan@school.example", phone: "555-0101", status: "active", subjectIds: [s1, s2], notes: "" },
+    { id: t2, name: "Priya Patel", email: "p.patel@school.example", phone: "555-0102", status: "active", subjectIds: [s3, s4], notes: "" },
+    { id: t3, name: "Sam Carter", email: "s.carter@school.example", phone: "555-0103", status: "active", subjectIds: [s1], notes: "Prefers mornings." },
+    { id: t4, name: "Jamie Lee", email: "j.lee@school.example", phone: "555-0104", status: "inactive", subjectIds: [s5], notes: "" });
+  store.classes.push(
+    { id: c1, name: "7A", year: "Year 7" }, { id: c2, name: "9B", year: "Year 9" }, { id: c3, name: "11X", year: "Year 11" });
+  store.assignments.push(
+    { id: uid(), teacherId: t1, classId: c1, subjectId: s1 },
+    { id: uid(), teacherId: t1, classId: c3, subjectId: s2 },
+    { id: uid(), teacherId: t2, classId: c2, subjectId: s3 },
+    { id: uid(), teacherId: t3, classId: c2, subjectId: s1 });
+  store.cases.push(
+    { id: uid(), teacherId: t3, title: "Reduced timetable (back injury)", type: "Medical / health", severity: "high", startDate: todayStr(), endDate: null, status: "open", description: "Must not teach lessons after period 4; no duty supervision." });
+  saveStore();
+}
+
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+/* ---------- Import / export ---------- */
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "teacherdb-export-" + todayStr() + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("importBtn").addEventListener("click", () => {
+  document.getElementById("importFile").click();
+});
+
+document.getElementById("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data !== "object" || !Array.isArray(data.teachers) ||
+          !Array.isArray(data.subjects) || !Array.isArray(data.classes) ||
+          !Array.isArray(data.assignments) || !Array.isArray(data.cases)) {
+        alert("This file doesn't look like a TeacherDB export.");
+        return;
+      }
+      if (!confirm("Replace the current database with the imported file?")) return;
+      store = Object.assign(defaultStore(), data);
+      saveStore();
+      render();
+    } catch (err) {
+      alert("Could not read the file: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ---------- Modal plumbing ---------- */
+
+let modalSubmit = null;
+
+function openModal(title, bodyHtml, onSubmit) {
+  document.getElementById("modalTitle").textContent = title;
+  const form = document.getElementById("modalForm");
+  form.innerHTML = bodyHtml;
+  const err = document.getElementById("modalError");
+  err.style.display = "none";
+  err.textContent = "";
+  modalSubmit = onSubmit;
+  document.getElementById("modalBackdrop").classList.remove("hidden");
+  const first = form.querySelector("input, select, textarea");
+  if (first) first.focus();
+}
+
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.add("hidden");
+  document.getElementById("modalForm").innerHTML = "";
+  modalSubmit = null;
+}
+
+document.getElementById("modalForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!modalSubmit) return;
+  const fd = new FormData(e.target);
+  const error = modalSubmit(fd);
+  if (error) {
+    const err = document.getElementById("modalError");
+    err.textContent = error;
+    err.style.display = "block";
+    return;
+  }
+  saveStore();
+  closeModal();
+});
+
+document.getElementById("modalCancel").addEventListener("click", closeModal);
+document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("modalBackdrop").classList.contains("hidden")) closeModal();
+});
+
+render();
+</script>
+</body>
+</html>

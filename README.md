@@ -23,10 +23,12 @@ No server and no build step — one HTML file plus a stylesheet and language pac
 - **Teachers** — name, contact details, active/inactive status, notes, and the list of subjects each teacher is qualified to teach.
 - **Subjects** — with a view of who is qualified and how many assignments use each subject.
 - **Classes** — with a view of the teachers assigned to each class.
+- **Teacher wishes** — every teacher can register which classes they are interested in teaching.
 - **Assignments** — teacher ↔ class ↔ (optional) subject, with automatic status flags:
   - `Not qualified` — the teacher is assigned to a subject they aren't qualified for.
   - `Restricted` — the teacher has an active restriction case.
   - `Teacher inactive` — assigned teacher is marked inactive.
+- **Staffing & auto-assign** — for each class and subject, specify how many teachers are needed (plus an optional "school's preferred teacher"). **⚡ Auto-assign** then fills every open slot automatically: it prefers the school's preferred teacher, then teachers who registered interest in the class, then the least loaded — always limited to active, qualified teachers without serious restrictions. Slots with no eligible teacher are shown as **Vacant** (also counted on the dashboard).
 - **Cases & restrictions** — log medical, legal, contractual, leave or workload cases per teacher, with type, impact level (note / restriction / serious restriction), start & end dates, and open/resolved status. Open cases surface as badges and dashboard warnings.
 - **Dashboard** — counts, open cases, and an "attention needed" list (unqualified assignments, serious restrictions).
 - **Languages** — switch language from the dropdown in the header; the choice is remembered.

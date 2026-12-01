@@ -21,6 +21,7 @@ window.LANG_PACKS.nl = {
     subjects: "📘 Vakken",
     classes: "🏫 Klassen",
     assignments: "🗓 Indelingen",
+    staffing: "👥 Bezetting",
     cases: "⚖️ Dossiers & beperkingen"
   },
 
@@ -36,6 +37,7 @@ window.LANG_PACKS.nl = {
     thName: "Naam",
     thContact: "Contact",
     thSubjects: "Bevoegde vakken",
+    thWishes: "Klaswensen",
     thClasses: "Klassen",
     thStatus: "Status",
     thRestrictions: "Beperkingen",
@@ -59,6 +61,7 @@ window.LANG_PACKS.nl = {
     statClasses: "Klassen",
     statAssignments: "Indelingen",
     statOpenCases: "Open dossiers",
+    statVacant: "Vacante plekken",
     attention: "⚠️ Aandachtspunten",
     allClear: "Niets aan te merken — alle indelingen komen overeen met de bevoegdheden van de leerkrachten.",
     openCases: "Open dossiers & beperkingen",
@@ -67,7 +70,8 @@ window.LANG_PACKS.nl = {
     startedText: "De database is leeg. Voeg zelf leerkrachten, vakken en klassen toe via de tabs links, of laad een kleine set voorbeeldgegevens om te ontdekken hoe alles werkt.",
     loadSample: "Voorbeeldgegevens laden",
     warnUnqualified: "⚠️ {teacher} is ingedeeld voor {class} ({subject}) maar is niet bevoegd voor dat vak.",
-    warnSerious: "🚫 {teacher} heeft een actieve ernstige beperking: “{title}”. Controleer dit vóór het plannen."
+    warnSerious: "🚫 {teacher} heeft een actieve ernstige beperking: “{title}”. Controleer dit vóór het plannen.",
+    warnVacancies: "🏫 {count} lesplek(en) zijn nog vacant — zie het tabblad Bezetting."
   },
 
   teachers: {
@@ -89,8 +93,11 @@ window.LANG_PACKS.nl = {
     fStatus: "Status",
     fSubjects: "Bevoegd voor",
     fSubjectsHelp: "Vink elk vak aan waarvoor deze leerkracht bevoegd is.",
+    fWishes: "Interesse in klassen",
+    fWishesHelp: "Vink elke klas aan waarin deze leerkracht geïnteresseerd is om les te geven.",
     fNotes: "Notities",
     noSubjects: "Er zijn nog geen vakken — voeg eerst vakken toe in het tabblad Vakken.",
+    noClasses: "Er zijn nog geen klassen — voeg eerst klassen toe in het tabblad Klassen.",
     errName: "Naam is verplicht."
   },
 
@@ -174,6 +181,33 @@ window.LANG_PACKS.nl = {
     errStart: "Begindatum is verplicht.",
     needTeacher: "Voeg eerst minstens één leerkracht toe.",
     delConfirm: "Dit dossier verwijderen?"
+  },
+
+  staffing: {
+    title: "Bezetting",
+    hint: "hoeveel leerkrachten er per klas en vak nodig zijn",
+    add: "+ Behoefte toevoegen",
+    auto: "⚡ Automatisch indelen",
+    empty: "Nog geen personeelsbehoeften. Klik op “+ Behoefte toevoegen” om aan te geven hoeveel leerkrachten elke klas per vak nodig heeft, en gebruik daarna “⚡ Automatisch indelen”.",
+    help: "Automatisch indelen vult open plekken met actieve, bevoegde leerkrachten zonder ernstige beperkingen — eerst de voorkeursleerkracht van de school, dan leerkrachten die interesse in de klas hebben geregistreerd, dan de minst belaste. Plekken zonder geschikte leerkracht blijven vacant.",
+    thNeeded: "Nodig",
+    thAssigned: "Toegewezen",
+    thPreferred: "Wens school",
+    vacant: "Vacature",
+    modalAdd: "Personeelsbehoefte toevoegen",
+    modalEdit: "Personeelsbehoefte bewerken",
+    fClass: "Klas *",
+    fSubject: "Vak *",
+    fCount: "Aantal leerkrachten nodig *",
+    fPreferred: "Voorkeursleerkracht (wens school)",
+    fPreferredNone: "— geen voorkeur —",
+    needBase: "Voeg eerst minstens één klas en één vak toe.",
+    errSubject: "Kies een vak.",
+    errCount: "Het aantal leerkrachten moet minstens 1 zijn.",
+    errDuplicate: "Er bestaat al een behoefte voor deze klas en dit vak.",
+    delConfirm: "Deze personeelsbehoefte verwijderen? Bestaande indelingen blijven behouden.",
+    confirmAuto: "Nu automatisch indelen?\n\nOpen plekken worden gevuld op basis van de voorkeursleerkrachten van de school, de geregistreerde klaswensen van de leerkrachten en hun bevoegdheden. Plekken zonder geschikte leerkracht blijven vacant.",
+    autoReport: "Automatisch indelen klaar.\n\nGevulde plekken: {filled}\nNog vacant: {vacant}"
   },
 
   types: {

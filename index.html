@@ -26,6 +26,7 @@
     <button data-tab="subjects" data-i18n="nav.subjects"></button>
     <button data-tab="classes" data-i18n="nav.classes"></button>
     <button data-tab="assignments" data-i18n="nav.assignments"></button>
+    <button data-tab="staffing" data-i18n="nav.staffing"></button>
     <button data-tab="cases" data-i18n="nav.cases"></button>
   </nav>
   <main id="main"></main>
@@ -53,7 +54,7 @@ const LANG_KEY = "teacherdb.lang";
 const LANG_PACKS = window.LANG_PACKS || {};
 
 function defaultStore() {
-  return { teachers: [], subjects: [], classes: [], assignments: [], cases: [] };
+  return { teachers: [], subjects: [], classes: [], assignments: [], cases: [], requirements: [] };
 }
 
 function loadStore() {
@@ -205,6 +206,7 @@ function render() {
   else if (currentTab === "subjects") renderSubjects(main);
   else if (currentTab === "classes") renderClasses(main);
   else if (currentTab === "assignments") renderAssignments(main);
+  else if (currentTab === "staffing") renderStaffing(main);
   else if (currentTab === "cases") renderCases(main);
 }
 
@@ -212,7 +214,7 @@ function render() {
 
 function renderDashboard(main) {
   const isEmpty = !store.teachers.length && !store.subjects.length && !store.classes.length &&
-    !store.assignments.length && !store.cases.length;
+    !store.assignments.length && !store.cases.length && !store.requirements.length;
 
   let html = '<div class="stats">' +
     statCard(t("dashboard.statTeachers"), store.teachers.length) +
@@ -220,6 +222,7 @@ function renderDashboard(main) {
     statCard(t("dashboard.statClasses"), store.classes.length) +
     statCard(t("dashboard.statAssignments"), store.assignments.length) +
     statCard(t("dashboard.statOpenCases"), store.cases.filter(c => c.status === "open").length) +
+    statCard(t("dashboard.statVacant"), countVacancies()) +
     "</div>";
 
   html += '<div class="panel"><div class="panel-head"><h2>' + esc(t("dashboard.attention")) + '</h2></div>';
@@ -264,6 +267,13 @@ function statCard(label, num) {
   return '<div class="stat"><div class="num">' + num + '</div><div class="lbl">' + esc(label) + '</div></div>';
 }
 
+function countVacancies() {
+  return store.requirements.reduce((sum, r) => {
+    const assigned = store.assignments.filter(a => a.classId === r.classId && a.subjectId === r.subjectId).length;
+    return sum + Math.max(0, r.count - assigned);
+  }, 0);
+}
+
 function severityBadge(sev) {
   if (sev === "high") return '<span class="badge danger">' + esc(t("cases.sevHigh")) + '</span>';
   if (sev === "medium") return '<span class="badge warn">' + esc(t("cases.sevMedium")) + '</span>';
@@ -288,6 +298,10 @@ function warningsHtml() {
       }) + "</div>");
     }
   }
+  const vacancies = countVacancies();
+  if (vacancies > 0) {
+    items.push('<div class="warning-item">' + t("dashboard.warnVacancies", { count: vacancies }) + "</div>");
+  }
   if (!items.length) return '<div class="empty">' + esc(t("dashboard.allClear")) + '</div>';
   return items.join("");
 }
@@ -311,7 +325,7 @@ function renderTeachers(main) {
     html += '<div class="empty">' + esc(t("teachers.emptySearch")) + '</div>';
   } else {
     html += "<table><thead><tr><th>" + esc(t("common.thName")) + "</th><th>" + esc(t("common.thContact")) +
-      "</th><th>" + esc(t("common.thSubjects")) + "</th><th>" + esc(t("common.thClasses")) + "</th><th>" +
+      "</th><th>" + esc(t("common.thSubjects")) + "</th><th>" + esc(t("common.thWishes")) + "</th><th>" + esc(t("common.thClasses")) + "</th><th>" +
       esc(t("common.thStatus")) + "</th><th>" + esc(t("common.thRestrictions")) + "</th><th></th></tr></thead><tbody>";
     for (const t2 of list) {
       const classCount = store.assignments.filter(a => a.teacherId === t2.id).length;
@@ -325,6 +339,9 @@ function renderTeachers(main) {
         (t2.notes ? '<div class="muted small-note">' + esc(t2.notes) + "</div>" : "") +
         "</td><td>" + esc(t2.email || "—") + "<div class='muted small-note'>" + esc(t2.phone || "") + "</div></td>" +
         "<td>" + subjBadges + "</td>" +
+        "<td>" + ((t2.wishes || []).length
+          ? t2.wishes.map(id => '<span class="badge gray">' + esc(className(id)) + '</span>').join("")
+          : '<span class="muted">' + esc(t("common.none")) + '</span>') + "</td>" +
         "<td>" + classCount + "</td>" +
         "<td>" + (t2.status === "inactive"
           ? '<span class="badge gray">' + esc(t("teachers.badgeInactive")) + '</span>'
@@ -360,6 +377,10 @@ function teacherModal(id) {
     const checked = t2 && (t2.subjectIds || []).includes(s.id) ? " checked" : "";
     return '<label><input type="checkbox" name="subject" value="' + s.id + '"' + checked + "> " + esc(s.name) + "</label>";
   }).join("") || '<span class="muted">' + esc(t("teachers.noSubjects")) + '</span>';
+  const classChecks = store.classes.map(c => {
+    const checked = t2 && (t2.wishes || []).includes(c.id) ? " checked" : "";
+    return '<label><input type="checkbox" name="wish" value="' + c.id + '"' + checked + "> " + esc(c.name) + "</label>";
+  }).join("") || '<span class="muted">' + esc(t("teachers.noClasses")) + '</span>';
 
   const body =
     '<div class="field"><label>' + esc(t("teachers.fName")) + '</label><input type="text" name="name" required value="' + esc(t2 ? t2.name : "") + '"></div>' +
@@ -373,6 +394,8 @@ function teacherModal(id) {
     "</select></div>" +
     '<div class="field"><label>' + esc(t("teachers.fSubjects")) + '</label><div class="checkbox-list">' + subjChecks + "</div>" +
     '<div class="help">' + esc(t("teachers.fSubjectsHelp")) + '</div></div>' +
+    '<div class="field"><label>' + esc(t("teachers.fWishes")) + '</label><div class="checkbox-list">' + classChecks + "</div>" +
+    '<div class="help">' + esc(t("teachers.fWishesHelp")) + '</div></div>' +
     '<div class="field"><label>' + esc(t("teachers.fNotes")) + '</label><textarea name="notes" rows="3">' + esc(t2 ? t2.notes : "") + "</textarea></div>";
 
   openModal(t2 ? t("teachers.modalEdit") : t("teachers.modalAdd"), body, (fd) => {
@@ -381,11 +404,11 @@ function teacherModal(id) {
     const subjectIds = fd.getAll("subject");
     if (t2) {
       t2.name = name; t2.email = fd.get("email").trim(); t2.phone = fd.get("phone").trim();
-      t2.status = fd.get("status"); t2.subjectIds = subjectIds; t2.notes = fd.get("notes").trim();
+      t2.status = fd.get("status"); t2.subjectIds = subjectIds; t2.wishes = fd.getAll("wish"); t2.notes = fd.get("notes").trim();
     } else {
       store.teachers.push({
         id: uid(), name, email: fd.get("email").trim(), phone: fd.get("phone").trim(),
-        status: fd.get("status"), subjectIds, notes: fd.get("notes").trim()
+        status: fd.get("status"), subjectIds, wishes: fd.getAll("wish"), notes: fd.get("notes").trim()
       });
     }
     return null;
@@ -555,6 +578,137 @@ function assignmentModal(id) {
   });
 }
 
+/* ---------- Staffing ---------- */
+
+function renderStaffing(main) {
+  let html = '<div class="panel"><div class="panel-head">' +
+    '<h2>' + esc(t("staffing.title")) + ' <span class="hint">' + esc(t("staffing.hint")) + '</span></h2>' +
+    '<div class="head-tools">' +
+    '<button class="btn" id="autoAssignBtn">' + esc(t("staffing.auto")) + '</button>' +
+    '<button class="btn primary" id="addReqBtn">' + esc(t("staffing.add")) + '</button></div></div>';
+
+  if (!store.requirements.length) {
+    html += '<div class="empty">' + esc(t("staffing.empty")) + '</div>';
+  } else {
+    html += '<p class="muted small-note">' + esc(t("staffing.help")) + '</p>';
+    html += "<table><thead><tr><th>" + esc(t("common.thClass")) + "</th><th>" + esc(t("common.thSubject")) +
+      "</th><th>" + esc(t("staffing.thNeeded")) + "</th><th>" + esc(t("staffing.thAssigned")) + "</th><th>" +
+      esc(t("staffing.thPreferred")) + "</th><th></th></tr></thead><tbody>";
+    const sorted = store.requirements.slice().sort((a, b) =>
+      (className(a.classId) + subjectName(a.subjectId)).localeCompare(className(b.classId) + subjectName(b.subjectId)));
+    for (const r of sorted) {
+      const current = store.assignments.filter(a => a.classId === r.classId && a.subjectId === r.subjectId);
+      const names = current.map(a => {
+        const t2 = byId(store.teachers, a.teacherId);
+        return esc(teacherName(a.teacherId)) + (t2 && t2.status === "inactive"
+          ? ' <span class="badge gray">' + esc(t("teachers.badgeInactive")) + '</span>' : "");
+      }).join("<br>") || '—';
+      const vacancies = Math.max(0, r.count - current.length);
+      const vacBadges = Array.from({ length: vacancies }, () =>
+        '<span class="badge danger">' + esc(t("staffing.vacant")) + '</span>').join("");
+      html += "<tr><td>" + esc(className(r.classId)) + "</td><td>" + esc(subjectName(r.subjectId)) + "</td>" +
+        "<td>" + r.count + "</td><td>" + names + (vacancies ? "<br>" + vacBadges : "") + "</td>" +
+        "<td>" + (r.preferredTeacherId ? esc(teacherName(r.preferredTeacherId)) : '—') + "</td>" +
+        '<td class="actions"><button class="btn small" data-edit-req="' + r.id + '">' + esc(t("common.edit")) + '</button> ' +
+        '<button class="btn small danger-text" data-del-req="' + r.id + '">' + esc(t("common.delete")) + '</button></td></tr>';
+    }
+    html += "</tbody></table>";
+  }
+  html += "</div>";
+  main.innerHTML = html;
+
+  document.getElementById("addReqBtn").addEventListener("click", () => requirementModal(null));
+  document.getElementById("autoAssignBtn").addEventListener("click", () => {
+    if (!store.requirements.length) return;
+    if (confirm(t("staffing.confirmAuto"))) runAutoAssign();
+  });
+  main.querySelectorAll("[data-edit-req]").forEach(b =>
+    b.addEventListener("click", () => requirementModal(b.dataset.editReq)));
+  main.querySelectorAll("[data-del-req]").forEach(b =>
+    b.addEventListener("click", () => deleteItem("requirement", b.dataset.delReq)));
+}
+
+function requirementModal(id) {
+  const r = id ? byId(store.requirements, id) : null;
+
+  if (!store.classes.length || !store.subjects.length) {
+    alert(t("staffing.needBase"));
+    return;
+  }
+
+  const opt = (list, sel) => list.map(x =>
+    '<option value="' + x.id + '"' + (sel === x.id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("");
+
+  const body =
+    '<div class="field-row">' +
+    '<div class="field"><label>' + esc(t("staffing.fClass")) + '</label><select name="classId" required>' +
+    '<option value="">' + esc(t("common.choose")) + '</option>' + opt(store.classes, r ? r.classId : "") + "</select></div>" +
+    '<div class="field"><label>' + esc(t("staffing.fSubject")) + '</label><select name="subjectId" required>' +
+    '<option value="">' + esc(t("common.choose")) + '</option>' + opt(store.subjects, r ? r.subjectId : "") + "</select></div>" +
+    "</div>" +
+    '<div class="field-row">' +
+    '<div class="field"><label>' + esc(t("staffing.fCount")) + '</label><input type="number" name="count" min="1" required value="' + (r ? r.count : 1) + '"></div>' +
+    '<div class="field"><label>' + esc(t("staffing.fPreferred")) + '</label><select name="preferredTeacherId">' +
+    '<option value="">' + esc(t("staffing.fPreferredNone")) + '</option>' + opt(store.teachers, r ? r.preferredTeacherId : "") +
+    '</select></div>' +
+    "</div>";
+
+  openModal(r ? t("staffing.modalEdit") : t("staffing.modalAdd"), body, (fd) => {
+    const classId = fd.get("classId");
+    const subjectId = fd.get("subjectId");
+    const count = parseInt(fd.get("count"), 10);
+    if (!classId) return t("assignments.errClass");
+    if (!subjectId) return t("staffing.errSubject");
+    if (!count || count < 1) return t("staffing.errCount");
+    const dup = store.requirements.find(x =>
+      x.id !== (r ? r.id : null) && x.classId === classId && x.subjectId === subjectId);
+    if (dup) return t("staffing.errDuplicate");
+    const rec = { classId, subjectId, count, preferredTeacherId: fd.get("preferredTeacherId") || null };
+    if (r) Object.assign(r, rec);
+    else store.requirements.push(Object.assign({ id: uid() }, rec));
+    return null;
+  });
+}
+
+function pickCandidate(r, usedTeacherIds) {
+  const candidates = store.teachers.filter(t2 =>
+    t2.status !== "inactive" &&
+    (t2.subjectIds || []).includes(r.subjectId) &&
+    !usedTeacherIds.has(t2.id) &&
+    !openCasesFor(t2.id).some(c => c.severity === "high"));
+  if (!candidates.length) return null;
+  const score = (t2) => {
+    let s = 0;
+    if (r.preferredTeacherId === t2.id) s -= 100;
+    if ((t2.wishes || []).includes(r.classId)) s -= 10;
+    s += store.assignments.filter(a => a.teacherId === t2.id).length;
+    return s;
+  };
+  candidates.sort((a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+  return candidates[0];
+}
+
+function runAutoAssign() {
+  let filled = 0, vacant = 0;
+  for (const r of store.requirements) {
+    const current = store.assignments.filter(a => a.classId === r.classId && a.subjectId === r.subjectId);
+    const used = new Set(current.map(a => a.teacherId));
+    const need = r.count - current.length;
+    for (let i = 0; i < need; i++) {
+      const cand = pickCandidate(r, used);
+      if (cand) {
+        store.assignments.push({ id: uid(), teacherId: cand.id, classId: r.classId, subjectId: r.subjectId });
+        used.add(cand.id);
+        filled++;
+      } else {
+        vacant++;
+      }
+    }
+  }
+  saveStore();
+  alert(t("staffing.autoReport", { filled, vacant }));
+}
+
 /* ---------- Cases & restrictions ---------- */
 
 function renderCases(main) {
@@ -680,6 +834,7 @@ function deleteItem(kind, id) {
     store.teachers = store.teachers.filter(x => x.id !== id);
     store.assignments = store.assignments.filter(a => a.teacherId !== id);
     store.cases = store.cases.filter(c => c.teacherId !== id);
+    store.requirements.forEach(r => { if (r.preferredTeacherId === id) r.preferredTeacherId = null; });
   } else if (kind === "subject") {
     const s = byId(store.subjects, id);
     if (!s) return;
@@ -687,6 +842,7 @@ function deleteItem(kind, id) {
     if (!confirm(t("confirm.deleteSubject", { name: s.name, assignments: nAsg }))) return;
     store.subjects = store.subjects.filter(x => x.id !== id);
     store.assignments = store.assignments.filter(a => a.subjectId !== id);
+    store.requirements = store.requirements.filter(r => r.subjectId !== id);
     store.teachers.forEach(t2 => { t2.subjectIds = (t2.subjectIds || []).filter(sid => sid !== id); });
   } else if (kind === "class") {
     const c = byId(store.classes, id);
@@ -695,9 +851,14 @@ function deleteItem(kind, id) {
     if (!confirm(t("confirm.deleteClass", { name: c.name, assignments: nAsg }))) return;
     store.classes = store.classes.filter(x => x.id !== id);
     store.assignments = store.assignments.filter(a => a.classId !== id);
+    store.requirements = store.requirements.filter(r => r.classId !== id);
+    store.teachers.forEach(t2 => { t2.wishes = (t2.wishes || []).filter(cid => cid !== id); });
   } else if (kind === "assignment") {
     if (!confirm(t("assignments.delConfirm"))) return;
     store.assignments = store.assignments.filter(x => x.id !== id);
+  } else if (kind === "requirement") {
+    if (!confirm(t("staffing.delConfirm"))) return;
+    store.requirements = store.requirements.filter(x => x.id !== id);
   } else if (kind === "case") {
     if (!confirm(t("cases.delConfirm"))) return;
     store.cases = store.cases.filter(x => x.id !== id);
@@ -716,10 +877,10 @@ function loadSampleData() {
     { id: s1, name: "Mathematics" }, { id: s2, name: "Physics" },
     { id: s3, name: "English" }, { id: s4, name: "History" }, { id: s5, name: "Chemistry" });
   store.teachers.push(
-    { id: t1, name: "Alex Morgan", email: "a.morgan@school.example", phone: "555-0101", status: "active", subjectIds: [s1, s2], notes: "" },
-    { id: t2, name: "Priya Patel", email: "p.patel@school.example", phone: "555-0102", status: "active", subjectIds: [s3, s4], notes: "" },
-    { id: t3, name: "Sam Carter", email: "s.carter@school.example", phone: "555-0103", status: "active", subjectIds: [s1], notes: "" },
-    { id: t4, name: "Jamie Lee", email: "j.lee@school.example", phone: "555-0104", status: "inactive", subjectIds: [s5], notes: "" });
+    { id: t1, name: "Alex Morgan", email: "a.morgan@school.example", phone: "555-0101", status: "active", subjectIds: [s1, s2], wishes: [c1, c3], notes: "" },
+    { id: t2, name: "Priya Patel", email: "p.patel@school.example", phone: "555-0102", status: "active", subjectIds: [s3, s4], wishes: [c2], notes: "" },
+    { id: t3, name: "Sam Carter", email: "s.carter@school.example", phone: "555-0103", status: "active", subjectIds: [s1], wishes: [c1, c2], notes: "" },
+    { id: t4, name: "Jamie Lee", email: "j.lee@school.example", phone: "555-0104", status: "inactive", subjectIds: [s5], wishes: [], notes: "" });
   store.classes.push(
     { id: c1, name: "7A", year: "" }, { id: c2, name: "9B", year: "" }, { id: c3, name: "11X", year: "" });
   store.assignments.push(
@@ -727,6 +888,10 @@ function loadSampleData() {
     { id: uid(), teacherId: t1, classId: c3, subjectId: s2 },
     { id: uid(), teacherId: t2, classId: c2, subjectId: s3 },
     { id: uid(), teacherId: t3, classId: c2, subjectId: s1 });
+  store.requirements.push(
+    { id: uid(), classId: c1, subjectId: s1, count: 1, preferredTeacherId: t1 },
+    { id: uid(), classId: c2, subjectId: s1, count: 1, preferredTeacherId: null },
+    { id: uid(), classId: c3, subjectId: s5, count: 1, preferredTeacherId: null });
   store.cases.push(
     { id: uid(), teacherId: t3, title: "Sample case — reduced timetable", type: "medical", severity: "high", startDate: todayStr(), endDate: null, status: "open", description: "" });
   saveStore();

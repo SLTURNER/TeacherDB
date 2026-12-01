@@ -24,6 +24,7 @@ window.LANG_PACKS.en = {
     subjects: "📘 Subjects",
     classes: "🏫 Classes",
     assignments: "🗓 Assignments",
+    staffing: "👥 Staffing",
     cases: "⚖️ Cases & Restrictions"
   },
 
@@ -39,6 +40,7 @@ window.LANG_PACKS.en = {
     thName: "Name",
     thContact: "Contact",
     thSubjects: "Qualified subjects",
+    thWishes: "Class wishes",
     thClasses: "Classes",
     thStatus: "Status",
     thRestrictions: "Restrictions",
@@ -62,6 +64,7 @@ window.LANG_PACKS.en = {
     statClasses: "Classes",
     statAssignments: "Assignments",
     statOpenCases: "Open cases",
+    statVacant: "Vacant slots",
     attention: "⚠️ Attention needed",
     allClear: "Nothing to flag — all assignments match teacher qualifications.",
     openCases: "Open cases & restrictions",
@@ -70,7 +73,8 @@ window.LANG_PACKS.en = {
     startedText: "The database is empty. Add your own teachers, subjects and classes from the tabs on the left, or load a small sample data set to explore how everything works.",
     loadSample: "Load sample data",
     warnUnqualified: "⚠️ {teacher} is assigned to teach {class} ({subject}) but is not qualified for that subject.",
-    warnSerious: "🚫 {teacher} has an active serious restriction: “{title}”. Check before scheduling."
+    warnSerious: "🚫 {teacher} has an active serious restriction: “{title}”. Check before scheduling.",
+    warnVacancies: "🏫 {count} teaching slot(s) are still vacant — see the Staffing tab."
   },
 
   teachers: {
@@ -92,8 +96,11 @@ window.LANG_PACKS.en = {
     fStatus: "Status",
     fSubjects: "Qualified to teach",
     fSubjectsHelp: "Tick every subject this teacher is qualified to teach.",
+    fWishes: "Interested in teaching (classes)",
+    fWishesHelp: "Tick every class this teacher is interested in teaching.",
     fNotes: "Notes",
     noSubjects: "No subjects defined yet — add some in the Subjects tab first.",
+    noClasses: "No classes defined yet — add some in the Classes tab first.",
     errName: "Name is required."
   },
 
@@ -177,6 +184,33 @@ window.LANG_PACKS.en = {
     errStart: "Start date is required.",
     needTeacher: "Add at least one teacher first.",
     delConfirm: "Delete this case?"
+  },
+
+  staffing: {
+    title: "Staffing",
+    hint: "how many teachers are needed per class and subject",
+    add: "+ Add requirement",
+    auto: "⚡ Auto-assign",
+    empty: "No staffing requirements yet. Click “+ Add requirement” to specify how many teachers each class needs per subject, then use “⚡ Auto-assign”.",
+    help: "Auto-assign fills open slots with active, qualified teachers who have no serious restrictions — preferring the school's preferred teacher first, then teachers who registered interest in the class, then the least loaded. Slots with no eligible teacher remain vacant.",
+    thNeeded: "Needed",
+    thAssigned: "Assigned",
+    thPreferred: "School's wish",
+    vacant: "Vacant",
+    modalAdd: "Add staffing requirement",
+    modalEdit: "Edit staffing requirement",
+    fClass: "Class *",
+    fSubject: "Subject *",
+    fCount: "Teachers needed *",
+    fPreferred: "Preferred teacher (school's wish)",
+    fPreferredNone: "— no preference —",
+    needBase: "Add at least one class and one subject first.",
+    errSubject: "Choose a subject.",
+    errCount: "The number of teachers needed must be at least 1.",
+    errDuplicate: "A requirement for this class and subject already exists.",
+    delConfirm: "Delete this staffing requirement? Existing assignments are kept.",
+    confirmAuto: "Run auto-assign now?\n\nOpen slots are filled based on the school's preferred teachers, the teachers' registered class wishes and their qualifications. Slots without an eligible teacher remain vacant.",
+    autoReport: "Auto-assign finished.\n\nSlots filled: {filled}\nSlots still vacant: {vacant}"
   },
 
   types: {
